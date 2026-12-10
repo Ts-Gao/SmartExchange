@@ -1,0 +1,21 @@
+# Local Android SDK path
+local.properties
+
+# Gradle and Kotlin caches
+.gradle/
+.kotlin/
+**/build/
+
+# Android native build outputs
+.externalNativeBuild/
+.cxx/
+
+# Android Studio local state
+.idea/
+*.iml
+
+# OS metadata
+.DS_Store
+
+# Local captures
+captures/

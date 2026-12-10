@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Smart exchange</string>
+    <string name="widget_description">显示已保存对比项的汇率小组件</string>
+</resources>

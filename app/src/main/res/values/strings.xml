@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Smart exchange</string>
+    <string name="widget_description">A live exchange rate from your saved comparisons</string>
+</resources>
