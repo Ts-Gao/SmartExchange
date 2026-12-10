@@ -1,5 +1,7 @@
 # SmartExchange
 
+[English](README.md) | [中文](README-cn.md)
+
 SmartExchange is an Android app for checking currency, gold, and Bitcoin prices, comparing market rates, and converting between supported assets.
 
 ## Features
@@ -13,7 +15,13 @@ SmartExchange is an Android app for checking currency, gold, and Bitcoin prices,
 
 Quotes use public sources such as Frankfurter, DolarAPI, XAUS, and Kraken. Prices are references and may update at different intervals depending on the source.
 
-## Build
+## Download
+
+### Release
+
+Click [GitHub Releases](https://github.com/Ts-Gao/SmartExchange/releases) in order to download.
+
+### Build
 
 1. Install Android Studio with Android SDK 37 and JDK 11 or newer.
 2. Open this project in Android Studio and allow Gradle sync to complete.
