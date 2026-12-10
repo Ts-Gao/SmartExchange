@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Smart exchange</string>
-    <string name="widget_description">A live exchange rate from your saved comparisons</string>
+    <string name="widget_description">A medium live exchange rate from your saved comparisons</string>
+    <string name="widget_description_compact">A compact live exchange rate from your saved comparisons</string>
+    <string name="widget_description_large">A large live exchange rate with its price trend</string>
+    <string name="widget_label_compact">SmartExchange · Small</string>
+    <string name="widget_label_medium">SmartExchange · Medium</string>
+    <string name="widget_label_large">SmartExchange · Large</string>
 </resources>

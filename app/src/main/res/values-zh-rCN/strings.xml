@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Smart exchange</string>
-    <string name="widget_description">显示已保存对比项的汇率小组件</string>
+    <string name="widget_description">显示已保存对比项汇率的中尺寸小组件</string>
+    <string name="widget_description_compact">显示已保存对比项价格的紧凑小组件</string>
+    <string name="widget_description_large">显示已保存对比项价格及走势的大尺寸小组件</string>
+    <string name="widget_label_compact">SmartExchange · 小尺寸</string>
+    <string name="widget_label_medium">SmartExchange · 中尺寸</string>
+    <string name="widget_label_large">SmartExchange · 大尺寸</string>
 </resources>

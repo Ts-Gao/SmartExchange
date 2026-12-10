@@ -7,6 +7,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.os.Bundle
 import android.view.View
 import android.widget.RemoteViews
@@ -55,7 +59,7 @@ private val WidgetInk = Color(0xFF16251F)
 private val WidgetMuted = Color(0xFF78857F)
 private val WidgetGreen = Color(0xFF217455)
 
-internal class ExchangeWidgetProvider : AppWidgetProvider() {
+internal abstract class BaseExchangeWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         WidgetRefreshScheduler.ensureScheduled(context)
         ids.forEach { WidgetRenderer.update(context, it) }
@@ -71,13 +75,17 @@ internal class ExchangeWidgetProvider : AppWidgetProvider() {
     }
 
     override fun onDisabled(context: Context) {
-        WidgetRefreshScheduler.cancel(context)
+        if (WidgetRenderer.widgetIds(context).isEmpty()) WidgetRefreshScheduler.cancel(context)
     }
 
     override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, appWidgetId: Int, newOptions: Bundle) {
         WidgetRenderer.update(context, appWidgetId)
     }
 }
+
+internal class ExchangeWidgetProvider : BaseExchangeWidgetProvider()
+internal class CompactExchangeWidgetProvider : BaseExchangeWidgetProvider()
+internal class LargeExchangeWidgetProvider : BaseExchangeWidgetProvider()
 
 internal object WidgetRefreshScheduler {
     private const val WORK_NAME = "smartexchange-widget-refresh"
@@ -123,8 +131,11 @@ internal class WidgetRefreshWorker(context: Context, params: WorkerParameters) :
 }
 
 internal object WidgetRenderer {
-    fun widgetIds(context: Context): IntArray = AppWidgetManager.getInstance(context)
-        .getAppWidgetIds(ComponentName(context, ExchangeWidgetProvider::class.java))
+    fun widgetIds(context: Context): IntArray {
+        val manager = AppWidgetManager.getInstance(context)
+        return listOf(ExchangeWidgetProvider::class.java, CompactExchangeWidgetProvider::class.java, LargeExchangeWidgetProvider::class.java)
+            .flatMap { manager.getAppWidgetIds(ComponentName(context, it)).toList() }.toIntArray()
+    }
 
     fun updateAll(context: Context) {
         widgetIds(context).forEach { update(context, it) }
@@ -142,6 +153,7 @@ internal object WidgetRenderer {
         val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180)
         val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 100)
         val compact = width < 180 || height < 100
+        val large = width >= 250 && height >= 140
 
         if (item == null) {
             views.setTextViewText(R.id.widget_pair, if (itemId == null) text.chooseRate else text.removed)
@@ -150,11 +162,16 @@ internal object WidgetRenderer {
             views.setTextViewText(R.id.widget_updated, "")
             views.setViewVisibility(R.id.widget_change, View.GONE)
             views.setViewVisibility(R.id.widget_updated, View.GONE)
+            views.setViewVisibility(R.id.widget_trend, View.GONE)
             views.setContentDescription(R.id.widget_root, "${text.removed}. ${text.tapToChoose}")
             views.setOnClickPendingIntent(R.id.widget_root, configurationIntent(context, widgetId))
         } else {
             views.setTextViewText(R.id.widget_pair, widgetPairTitle(item, language))
             views.setTextViewText(R.id.widget_price, widgetMoney(quote?.price, item.quote, language))
+            val priceLength = widgetMoney(quote?.price, item.quote, language).length.coerceAtLeast(1)
+            val availableWidth = (width - 32).coerceAtLeast(80)
+            val priceFont = (availableWidth / (priceLength * .55f)).coerceIn(11f, 25f)
+            views.setTextViewTextSize(R.id.widget_price, android.util.TypedValue.COMPLEX_UNIT_SP, priceFont)
             val percent = quote?.percent
             if (percent != null && quote.change != null) {
                 val up = percent >= 0
@@ -177,10 +194,44 @@ internal object WidgetRenderer {
                 views.setTextViewText(R.id.widget_updated, text.noQuoteYet)
                 views.setViewVisibility(R.id.widget_updated, if (compact) View.GONE else View.VISIBLE)
             }
+            if (large && quote != null && quote.history.size >= 2) {
+                val lineColor = if ((quote.change ?: 0.0) >= 0.0) 0xFF217455.toInt() else 0xFFBF5551.toInt()
+                views.setImageViewBitmap(R.id.widget_trend, trendBitmap(quote.history, lineColor))
+                views.setViewVisibility(R.id.widget_trend, View.VISIBLE)
+            } else views.setViewVisibility(R.id.widget_trend, View.GONE)
+            views.setViewVisibility(R.id.widget_change, if (compact) View.GONE else View.VISIBLE)
+            views.setViewVisibility(R.id.widget_updated, if (compact) View.GONE else View.VISIBLE)
             views.setContentDescription(R.id.widget_root, "${widgetPairTitle(item, language)} ${widgetMoney(quote?.price, item.quote, language)}")
             views.setOnClickPendingIntent(R.id.widget_root, appIntent(context))
         }
         manager.updateAppWidget(widgetId, views)
+    }
+
+    private fun trendBitmap(history: List<PricePoint>, color: Int): Bitmap {
+        val width = 420
+        val height = 96
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val values = history.takeLast(720).map { it.value }
+        if (values.size < 2) return bitmap
+        val min = values.minOrNull() ?: return bitmap
+        val max = values.maxOrNull() ?: return bitmap
+        val range = (max - min).takeIf { it > 0.0 } ?: 1.0
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            strokeWidth = 6f
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        val path = Path()
+        values.forEachIndexed { index, value ->
+            val x = width.toFloat() * index / (values.size - 1)
+            val y = height - 8f - ((value - min) / range * (height - 16f)).toFloat()
+            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        canvas.drawPath(path, paint)
+        return bitmap
     }
 
     private fun appIntent(context: Context): PendingIntent {

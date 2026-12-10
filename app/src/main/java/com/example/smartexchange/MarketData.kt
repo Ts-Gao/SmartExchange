@@ -13,6 +13,8 @@ import java.util.Locale
 import kotlin.math.abs
 
 internal enum class AssetType { GOLD, BITCOIN, CURRENCY }
+internal enum class HomeAppearance { CLASSIC_LIGHT, OLED_BLACK, GRAPHITE_DARK, WARM_IVORY }
+internal enum class ChartStyle { THEME_GRADIENT, CLEAN_GRID, DARK_PANEL }
 
 internal data class WatchItem(
     val id: String,
@@ -72,6 +74,13 @@ internal object LocalStore {
                     market = o.optString("market", "blue")
                 )
             }
+            val firstByKey = mutableMapOf<ComparisonKey, String>()
+            val aliases = mutableMapOf<String, String>()
+            parsed.forEach { item ->
+                val firstId = firstByKey.putIfAbsent(item.comparisonKey(), item.id)
+                if (firstId != null) aliases[item.id] = firstId
+            }
+            if (aliases.isNotEmpty()) remapWidgetBindings(context, aliases)
             val unique = deduplicateWatchItems(parsed)
             if (unique.size != parsed.size) saveItems(context, unique)
             unique
@@ -112,7 +121,7 @@ internal object LocalStore {
         val root = JSONObject()
         quotes.forEach { (id, q) ->
             val points = JSONArray()
-            q.history.takeLast(60).forEach { points.put(JSONObject().put("time", it.time).put("value", it.value)) }
+            q.history.takeLast(720).forEach { points.put(JSONObject().put("time", it.time).put("value", it.value)) }
             root.put(id, JSONObject().put("price", q.price).put("change", q.change).put("percent", q.percent)
                 .put("updatedAt", q.updatedAt).put("comparedAt", q.comparedAt).put("source", q.source)
                 .put("marketLabel", q.marketLabel).put("history", points))
@@ -122,6 +131,18 @@ internal object LocalStore {
 
     fun language(context: Context): String? = prefs(context).getString("language", null)
     fun saveLanguage(context: Context, language: String) { prefs(context).edit().putString("language", language).apply() }
+    fun homeAppearance(context: Context): HomeAppearance = runCatching {
+        HomeAppearance.valueOf(prefs(context).getString("home_appearance", null) ?: HomeAppearance.CLASSIC_LIGHT.name)
+    }.getOrDefault(HomeAppearance.CLASSIC_LIGHT)
+    fun saveHomeAppearance(context: Context, appearance: HomeAppearance) {
+        prefs(context).edit().putString("home_appearance", appearance.name).apply()
+    }
+    fun chartStyle(context: Context): ChartStyle = runCatching {
+        ChartStyle.valueOf(prefs(context).getString("chart_style", null) ?: ChartStyle.THEME_GRADIENT.name)
+    }.getOrDefault(ChartStyle.THEME_GRADIENT)
+    fun saveChartStyle(context: Context, style: ChartStyle) {
+        prefs(context).edit().putString("chart_style", style.name).apply()
+    }
     fun hasSeenGuide(context: Context): Boolean = prefs(context).getBoolean("guide_seen", false)
     fun markGuideSeen(context: Context) { prefs(context).edit().putBoolean("guide_seen", true).apply() }
 
@@ -129,6 +150,16 @@ internal object LocalStore {
     fun widgetItemId(context: Context, widgetId: Int): String? = widgetPrefs(context).getString("item_$widgetId", null)
     fun bindWidget(context: Context, widgetId: Int, itemId: String) {
         widgetPrefs(context).edit().putString("item_$widgetId", itemId).apply()
+    }
+    private fun remapWidgetBindings(context: Context, aliases: Map<String, String>) {
+        val editor = widgetPrefs(context).edit()
+        widgetPrefs(context).all.forEach { (key, value) ->
+            if (key.startsWith("item_") && value is String) {
+                val survivor = aliases[value]
+                if (survivor != null) editor.putString(key, survivor)
+            }
+        }
+        editor.apply()
     }
     fun removeWidgetBindings(context: Context, widgetIds: IntArray) {
         val editor = widgetPrefs(context).edit()
@@ -344,7 +375,7 @@ internal object MarketData {
         val delta = previous?.let { price - it.value }
         val pct = previous?.value?.takeIf { it != 0.0 }?.let { (price - it) / it * 100.0 }
         val comparisonTime = previous?.time ?: history.lastOrNull()?.time
-        val cleanedHistory = history.filter { it.time >= now - 24 * 60 * 60 * 1000L }.ifEmpty { history.takeLast(24) }
+        val cleanedHistory = history.sortedBy { it.time }.takeLast(720)
         return Quote(item.id, price, delta, pct, now, comparisonTime, source, marketLabel, cleanedHistory)
     }
 

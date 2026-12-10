@@ -6,14 +6,17 @@
     android:background="@drawable/widget_background"
     android:gravity="center_vertical"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="12dp">
 
     <TextView android:id="@+id/widget_pair" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:ellipsize="end" android:maxLines="1" android:textColor="#FF78857F" android:textSize="13sp" android:textStyle="bold" />
     <TextView android:id="@+id/widget_price" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:ellipsize="end" android:maxLines="1" android:textColor="#FF16251F" android:textSize="25sp" android:textStyle="bold" />
+        android:autoSizeMaxTextSize="25sp" android:autoSizeMinTextSize="11sp" android:autoSizeStepGranularity="1sp" android:autoSizeTextType="uniform"
+        android:maxLines="1" android:textColor="#FF16251F" android:textSize="25sp" android:textStyle="bold" />
     <TextView android:id="@+id/widget_change" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:ellipsize="end" android:maxLines="1" android:paddingTop="4dp" android:textSize="12sp" />
     <TextView android:id="@+id/widget_updated" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:ellipsize="end" android:maxLines="1" android:paddingTop="3dp" android:textColor="#FF78857F" android:textSize="11sp" />
+    <ImageView android:id="@+id/widget_trend" android:layout_width="match_parent" android:layout_height="36dp"
+        android:layout_marginTop="5dp" android:contentDescription="Price trend" android:scaleType="fitXY" android:visibility="gone" />
 </LinearLayout>

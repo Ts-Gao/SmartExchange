@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Smart exchange</string>
-    <string name="widget_description">Un tipo de cambio de tus comparaciones guardadas</string>
+    <string name="widget_description">Un tipo de cambio mediano de tus comparaciones guardadas</string>
+    <string name="widget_description_compact">Un tipo de cambio compacto de tus comparaciones guardadas</string>
+    <string name="widget_description_large">Un tipo de cambio grande con su tendencia de precio</string>
+    <string name="widget_label_compact">SmartExchange · Pequeño</string>
+    <string name="widget_label_medium">SmartExchange · Mediano</string>
+    <string name="widget_label_large">SmartExchange · Grande</string>
 </resources>
